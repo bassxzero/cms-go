@@ -1,0 +1,46 @@
+services:
+  go:
+    image: golang:1.25
+    container_name: data-access-go
+    command: "tail -f /dev/null"
+    ports:
+      - "5051:5051"
+    environment:
+      DBUSER: go
+      DBPASS: password
+    working_dir: /usr/src/app
+    volumes:
+      - ./src:/usr/src/app
+
+  db:
+    image: mysql:8.0
+    container_name: data-access-db
+    environment:
+      MYSQL_DATABASE: cms
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: password
+      MYSQL_USER: go
+      SERVICE_TAGS: dev
+      SERVICE_NAME: mysql
+      TZ: "Asia/Tokyo"
+    volumes:
+      - db-data:/var/lib/mysql
+
+  myadmin:
+    image: phpmyadmin
+    container_name: data-access-phpmyadmin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: go
+      MYSQL_PASSWORD: password
+      PMA_USER: root
+      PMA_PASSWORD: root
+      TZ: "Asia/Tokyo"
+
+volumes:
+  db-data:

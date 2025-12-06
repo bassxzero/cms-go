@@ -1,0 +1,8 @@
+{
+  "gopls": {
+    "ui.semanticTokens": true,
+  },
+  "cSpell.words": [
+    "gorm"
+  ]
+}
