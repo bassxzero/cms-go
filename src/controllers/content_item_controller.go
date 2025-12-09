@@ -52,7 +52,7 @@ func (controller *ContentItemController) Show(c *gin.Context) {
 	tenant_id := c.GetInt("tenant_id")
 	content_item_id := c.GetInt("content_item_id")
 
-	fmt.Println("ten = %d; id = %d", tenant_id, content_item_id)
+	fmt.Printf("ten = %d; id = %d", tenant_id, content_item_id)
 
 	entity, err := controller.contentItemService.GetByID(tenant_id, content_item_id)
 
@@ -82,7 +82,7 @@ type CreateRequest struct {
 func (controller *ContentItemController) Create(c *gin.Context) {
 	tenant_id := c.GetInt("tenant_id")
 
-	fmt.Println("ten = %d; id = %d", tenant_id)
+	fmt.Printf("ten = %d\n", tenant_id)
 
 	var request CreateRequest
 
@@ -106,7 +106,7 @@ func (controller *ContentItemController) Destroy(c *gin.Context) {
 	tenant_id := c.GetInt("tenant_id")
 	content_item_id := c.GetInt("content_item_id")
 
-	fmt.Println("ten = %d; id = %d", tenant_id, content_item_id)
+	fmt.Printf("ten = %d; id = %d\n", tenant_id, content_item_id)
 
 	err := controller.contentItemService.DeleteById(tenant_id, content_item_id)
 
