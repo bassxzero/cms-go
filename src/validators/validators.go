@@ -77,7 +77,7 @@ func NewLaravelError() *LaravelError {
 	return &out
 }
 
-func getJSONFieldName(obj any, field string) string {
+func GetJSONFieldName(obj any, field string) string {
 	t := reflect.TypeOf(obj)
 
 	if t.Kind() == reflect.Pointer {
@@ -105,7 +105,7 @@ func ConvertErrorsToLaravelErrorFormat(errs validator.ValidationErrors, obj any)
 			out.Message = fe.Translate(trans)
 		}
 
-		prettyFieldName := getJSONFieldName(obj, fe.Field())
+		prettyFieldName := GetJSONFieldName(obj, fe.Field())
 
 		errorArray := []string{}
 		errorArray = append(errorArray, fe.Translate(trans))

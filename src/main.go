@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"cms/controllers"
 	"cms/validators"
+	"encoding/json"
+	"io"
+	"strings"
 
 	// "cms/validators"
 	"fmt"
@@ -47,6 +51,36 @@ func intParamParserMiddlewareFactory(parmName string) func(*gin.Context) {
 	}
 }
 
+func RequestNormalization(c *gin.Context) {
+	raw, err := c.GetRawData()
+	if err != nil {
+		c.Next()
+		return
+	}
+
+	var body map[string]any
+
+	if err := json.Unmarshal(raw, &body); err == nil {
+		for key, value := range body {
+			if stringValue, ok := value.(string); ok {
+				trimmed := strings.TrimSpace(stringValue)
+				if trimmed == "" {
+					body[key] = nil
+					continue
+				}
+
+				body[key] = trimmed
+			}
+		}
+		if b, err := json.Marshal(body); err == nil {
+			c.Request.Body = io.NopCloser(bytes.NewBuffer(b))
+			c.Request.ContentLength = int64(len(b))
+		}
+	}
+
+	c.Next()
+}
+
 func main() {
 
 	validators.Initialize()
@@ -57,6 +91,9 @@ func main() {
 	contentItemController := controllers.NewContentItemController(db)
 
 	router := gin.Default()
+
+	// Trim strings
+	router.Use(RequestNormalization)
 
 	// Create the tenant
 	{

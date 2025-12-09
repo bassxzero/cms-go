@@ -4,16 +4,16 @@ import (
 	"cms/exceptions"
 	"cms/models"
 	"cms/services"
-	"cms/types"
 	"cms/validators"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"errors"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
-	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
@@ -67,16 +67,16 @@ func (controller *ContentItemController) Show(c *gin.Context) {
 
 type CreateRequest struct {
 	// TenantID             uint64          `json:"tenant_id"`
-	Title                *string         `json:"title" binding:"required"`
-	Body                 *string         `json:"body" binding:"required"`
-	UrlSlug              string          `json:"url_slug" binding:"required"`
-	PublishedDatetime    *string         `json:"published_datetime" binding:"required"`
-	SeoTitle             string          `json:"seo_title" binding:"required"`
-	SeoDescription       *string         `json:"seo_description" binding:"required"`
-	DisplayStatus        string          `json:"display_status" binding:"required"`
-	DisplayStartDatetime *types.JSTTime  `json:"display_start_datetime" binding:"required"`
-	DisplayEndDatetime   *types.JSTTime  `json:"display_end_datetime" binding:"required"`
-	Metadata             *datatypes.JSON `gorm:"type:json" json:"metadata" binding:"required"`
+	Title *string `json:"title" binding:"omitnil,omitempty,max=255"`
+	// Body  *string `json:"body" binding:"required"`
+	// UrlSlug              string          `json:"url_slug" binding:"required"`
+	// PublishedDatetime    *string         `json:"published_datetime" binding:"required"`
+	// SeoTitle             string          `json:"seo_title" binding:"required"`
+	// SeoDescription       *string         `json:"seo_description" binding:"required"`
+	// DisplayStatus        string          `json:"display_status" binding:"required"`
+	// DisplayStartDatetime *types.JSTTime  `json:"display_start_datetime" binding:"required"`
+	// DisplayEndDatetime   *types.JSTTime  `json:"display_end_datetime" binding:"required"`
+	// Metadata             *datatypes.JSON `gorm:"type:json" json:"metadata" binding:"required"`
 }
 
 func (controller *ContentItemController) Create(c *gin.Context) {
@@ -88,18 +88,49 @@ func (controller *ContentItemController) Create(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&request); err != nil {
 
-		if ve, ok := err.(validator.ValidationErrors); ok {
-			out := validators.ConvertErrorsToLaravelErrorFormat(ve, request)
+		var ute *json.UnmarshalTypeError
+		var ve validator.ValidationErrors
 
-			c.IndentedJSON(http.StatusBadRequest, gin.H{"errors": out})
+		switch {
+		case errors.As(err, &ute):
+			// Build a Laravel-like response
+			field := ute.Field // e.g. "title"
+			out := validators.NewLaravelError()
+
+			msg := fmt.Sprintf("The %s field must be a %s.", strings.ToLower(field), ute.Type)
+
+			out.Message = msg
+			errorArray := []string{}
+			errorArray = append(errorArray, msg)
+
+			prettyFieldName := validators.GetJSONFieldName(request, field)
+			out.Errors[prettyFieldName] = errorArray
+
+			c.IndentedJSON(http.StatusUnprocessableEntity, out)
+			return
+
+		case errors.As(err, &ve):
+
+			// ve, ok := err.(validator.ValidationErrors); ok:
+			out := validators.ConvertErrorsToLaravelErrorFormat(ve, request)
+			c.IndentedJSON(http.StatusUnprocessableEntity, out)
+
+			return
+		default:
+			c.IndentedJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 
-		c.IndentedJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
+		// if ve, ok := err.(validator.ValidationErrors); ok {
+		// 	out := validators.ConvertErrorsToLaravelErrorFormat(ve, request)
+
+		// 	c.IndentedJSON(http.StatusUnprocessableEntity, gin.H{"errors": out})
+		// 	return
+		// }
 	}
 
-	c.IndentedJSON(http.StatusCreated, nil)
+	// Just output the request for testing
+	c.IndentedJSON(http.StatusCreated, request)
 }
 
 func (controller *ContentItemController) Destroy(c *gin.Context) {
