@@ -2,6 +2,9 @@ package main
 
 import (
 	"cms/controllers"
+	"cms/validators"
+
+	// "cms/validators"
 	"fmt"
 	"log"
 	"net/http"
@@ -31,17 +34,22 @@ func connect() {
 	}
 }
 
-func tenantIDMiddleware(c *gin.Context) {
-	tenantID, err := strconv.Atoi(c.Param("tenant_id"))
-	if err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "tenant_id must be numeric"})
-		return
+func intParamParserMiddlewareFactory(parmName string) func(*gin.Context) {
+
+	return func(c *gin.Context) {
+		param, err := strconv.Atoi(c.Param(parmName))
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("%s must be numeric", parmName)})
+			return
+		}
+		c.Set(parmName, param)
+		c.Next()
 	}
-	c.Set("tenant_id", tenantID)
-	c.Next()
 }
 
 func main() {
+
+	validators.Initialize()
 
 	connect()
 
@@ -52,16 +60,28 @@ func main() {
 
 	// Create the tenant
 	{
+		// Tenant Group
+		tenantIDMiddleware := intParamParserMiddlewareFactory("tenant_id")
 		tenantGroup := router.Group("/1/tenant/:tenant_id", tenantIDMiddleware)
 
-		tenantGroup.GET("/content-item", contentItemController.Index)
-		// tenant.POST("/content-item", contentItemController.Create)
-		// tenant.GET("/content-item/:content_item", contentItemController.Show)
-		// tenant.PUT("/content-item/:content_item", contentItemController.Update)
-		// tenant.DELETE("/content-item/:content_item", contentItemController.Delete)
-	}
+		{ // Content Items
+			// Base group
+			contentItemBaseGroup := tenantGroup.Group("/content-item")
 
-	// router.GET("/1/tenant/:tenant_id/content-item/", contentItemController.Index)
+			contentItemBaseGroup.GET("", contentItemController.Index)   // Index
+			contentItemBaseGroup.POST("", contentItemController.Create) // Create
+
+			// Group that has :content_item_id path param
+			contentIDMiddleware := intParamParserMiddlewareFactory("content_item_id")
+			contentItemParamGroup := contentItemBaseGroup.Group("/:content_item_id", contentIDMiddleware)
+
+			contentItemParamGroup.GET("", contentItemController.Show)       // Show
+			contentItemParamGroup.DELETE("", contentItemController.Destroy) // Delete
+		}
+
+		// tenant.PUT("/content-item/:content_item", contentItemController.Update)
+		// tenant.Patch("/content-item/:content_item", contentItemController.Modify)
+	}
 
 	router.Run("0.0.0.0:5051")
 }

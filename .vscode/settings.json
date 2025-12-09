@@ -3,6 +3,8 @@
     "ui.semanticTokens": true,
   },
   "cSpell.words": [
-    "gorm"
+    "datatypes",
+    "gorm",
+    "Laravel"
   ]
 }
