@@ -1,5 +1,10 @@
 package exceptions
 
+import (
+	"cms/validators"
+	"net/http"
+)
+
 // Custom REST exceptions
 
 type RESTError interface {
@@ -14,6 +19,31 @@ type RESTBaseError struct {
 
 func (e *RESTBaseError) Error() string { return e.Message }
 func (e *RESTBaseError) Status() int   { return e.StatusCode }
+
+type ValidationError struct {
+	RESTBaseError
+	Payload *validators.LaravelError
+}
+
+func NewValidationError(payload *validators.LaravelError) *ValidationError {
+	if payload == nil {
+		payload = validators.NewLaravelError()
+	}
+
+	msg := payload.Message
+	if msg == "" {
+		msg = "The given data was invalid."
+		payload.Message = msg
+	}
+
+	return &ValidationError{
+		RESTBaseError: RESTBaseError{
+			Message:    msg,
+			StatusCode: http.StatusUnprocessableEntity,
+		},
+		Payload: payload,
+	}
+}
 
 type EntityNotFoundError struct {
 	RESTBaseError

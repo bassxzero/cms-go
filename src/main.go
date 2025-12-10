@@ -3,12 +3,13 @@ package main
 import (
 	"bytes"
 	"cms/controllers"
+	"cms/exceptions"
 	"cms/validators"
 	"encoding/json"
+	"errors"
 	"io"
 	"strings"
 
-	// "cms/validators"
 	"fmt"
 	"log"
 	"net/http"
@@ -81,6 +82,58 @@ func RequestNormalization(c *gin.Context) {
 	c.Next()
 }
 
+func ErrorHandler(c *gin.Context) {
+	c.Next() // Step1: Process the request first.
+	// Which means this code will run when we come back up the chain
+
+	if len(c.Errors) > 0 {
+		// Step3: Use the last error
+		err := c.Errors.Last().Err
+
+		fmt.Println("\nWe made it to the error handler")
+
+		if err != nil {
+
+			var ve *exceptions.ValidationError
+			var re exceptions.RESTError
+			var ute *json.UnmarshalTypeError
+
+			switch {
+			case errors.As(err, &ve):
+				c.IndentedJSON(ve.Status(), ve.Payload)
+				return
+
+			case errors.As(err, &re):
+				c.IndentedJSON(re.Status(), gin.H{"message": re.Error()})
+				return
+
+			case errors.As(err, &ute):
+				// Build a Laravel-like response
+				field := ute.Field // e.g. "title"
+				out := validators.NewLaravelError()
+
+				msg := fmt.Sprintf("The %s field must be a %s.", strings.ToLower(field), ute.Type)
+
+				out.Message = msg
+				errorArray := []string{}
+				errorArray = append(errorArray, msg)
+
+				prettyFieldName := validators.GetJSONFieldName(ute.Type, field)
+				out.Errors[prettyFieldName] = errorArray
+
+				// TODO make this a custom error type and return
+				c.IndentedJSON(http.StatusUnprocessableEntity, out)
+				return
+
+			default:
+				e := exceptions.NewServerError()
+				c.IndentedJSON(e.Status(), gin.H{"message": e.Error()})
+			}
+			return
+		}
+	}
+}
+
 func main() {
 
 	validators.Initialize()
@@ -90,10 +143,14 @@ func main() {
 	// migrations.Up(db)
 	contentItemController := controllers.NewContentItemController(db)
 
+	// Try and force colors but it doesn't work
+	gin.ForceConsoleColor()
+
 	router := gin.Default()
 
 	// Trim strings
 	router.Use(RequestNormalization)
+	router.Use(ErrorHandler)
 
 	// Create the tenant
 	{

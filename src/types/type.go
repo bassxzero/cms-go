@@ -55,7 +55,10 @@ func (t JSTTime) Value() (driver.Value, error) {
 	}
 
 	// The DB driver sends the time value, already located in JST
-	return t.Time, nil
+	// Y-m-d H:i:sP
+	// 2025-12-10 15:18:33+09:00
+	// fmt.Print("About to try and store this ", t.In(jst).Format("2006-01-02 15:04:05-07:00"), "\n")
+	return t.In(jst).Format("2006-01-02 15:04:05-07:00"), nil
 }
 
 // Scan() implementation refined to rely on standard DB behavior
@@ -75,4 +78,15 @@ func (t *JSTTime) Scan(src any) error {
 	default:
 		return fmt.Errorf("unsupported Scan type %T", src)
 	}
+}
+
+// For the Stringer interface so that printf works nicely with my struct
+func (t JSTTime) String() string {
+	// This is is the null value....
+	if t.Time.IsZero() {
+		// TODO not sure if this will error or can I just use the below general case
+		panic("SHOW ME THIS SHIT. THIS SHOULDN'T HAPPEN")
+	}
+
+	return t.In(jst).Format(time.RFC3339)
 }

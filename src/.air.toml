@@ -41,9 +41,10 @@ tmp_dir = "tmp"
   main_only = false
   silent = false
   time = false
+  color = true
 
 [misc]
-  clean_on_exit = false
+  clean_on_exit = true
 
 [proxy]
   app_port = 0
@@ -52,4 +53,4 @@ tmp_dir = "tmp"
 
 [screen]
   clear_on_rebuild = true
-  keep_scroll = true
+  keep_scroll = false
