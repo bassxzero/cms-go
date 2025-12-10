@@ -141,7 +141,6 @@ func main() {
 	connect()
 
 	// migrations.Up(db)
-	contentItemController := controllers.NewContentItemController(db)
 
 	// Try and force colors but it doesn't work
 	gin.ForceConsoleColor()
@@ -159,22 +158,23 @@ func main() {
 		tenantGroup := router.Group("/1/tenant/:tenant_id", tenantIDMiddleware)
 
 		{ // Content Items
+			contentItemController := controllers.New(db)
+
 			// Base group
 			contentItemBaseGroup := tenantGroup.Group("/content-item")
 
-			contentItemBaseGroup.GET("", contentItemController.Index)   // Index
-			contentItemBaseGroup.POST("", contentItemController.Create) // Create
+			contentItemBaseGroup.GET("", contentItemController.Index)
+			contentItemBaseGroup.POST("", contentItemController.Create)
 
 			// Group that has :content_item_id path param
 			contentIDMiddleware := intParamParserMiddlewareFactory("content_item_id")
 			contentItemParamGroup := contentItemBaseGroup.Group("/:content_item_id", contentIDMiddleware)
 
-			contentItemParamGroup.GET("", contentItemController.Show)       // Show
-			contentItemParamGroup.DELETE("", contentItemController.Destroy) // Delete
+			contentItemParamGroup.GET("", contentItemController.Show)
+			contentItemParamGroup.PUT("", contentItemController.Update)
+			contentItemParamGroup.PATCH("", contentItemController.Modify)
+			contentItemParamGroup.DELETE("", contentItemController.Destroy)
 		}
-
-		// tenant.PUT("/content-item/:content_item", contentItemController.Update)
-		// tenant.Patch("/content-item/:content_item", contentItemController.Modify)
 	}
 
 	router.Run("0.0.0.0:5051")
