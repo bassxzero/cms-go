@@ -1,0 +1,11 @@
+{
+  "gopls": {
+    "ui.semanticTokens": true,
+  },
+  "cSpell.words": [
+    "contentitem",
+    "datatypes",
+    "gorm",
+    "Laravel"
+  ]
+}
